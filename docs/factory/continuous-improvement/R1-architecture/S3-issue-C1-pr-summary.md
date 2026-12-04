@@ -1,9 +1,9 @@
 # S3 — PR summary: issue C1, the `Phrase` model move to `lib/data/`
 
-- **Issue:** C1 from [S01-architecture-review.md](S01-architecture-review.md) §3.1, as analyzed and amended in [S02-issue-C1.md](S02-issue-C1.md) — the `data ⇄ state` import cycle around `Phrase`.
-- **Branch:** `r1/c1-phrase-model`, off `main`. (S02 §3 sketched worktrees for C2/C3 parallelism; per integrator instruction this one is a plain branch in the main checkout — C1 was explicitly "small enough" for that.)
+- **Issue:** C1 from [S1-architecture-review.md](S1-architecture-review.md) §3.1, as analyzed and amended in [S2-issue-C1.md](S2-issue-C1.md) — the `data ⇄ state` import cycle around `Phrase`.
+- **Branch:** `r1/c1-phrase-model`, off `main`. (S2 §3 sketched worktrees for C2/C3 parallelism; per integrator instruction this one is a plain branch in the main checkout — C1 was explicitly "small enough" for that.)
 - **Date:** 2026-11-26
-- **Gate (the only one — M8/CI is deferred, S02 §2):** `puro flutter analyze` — **No issues found** · `puro flutter test` — re-run after each §5 review round: **327/327** after round one, **338/338** after round two (the guard's new parser regression suite adds 11). Device smoke is untouched by this issue (S02 verified it references no dialog keys; it imports the controller without naming `Phrase`).
+- **Gate (the only one — M8/CI is deferred, S2 §2):** `puro flutter analyze` — **No issues found** · `puro flutter test` — re-run after each §5 review round: **327/327** after round one, **338/338** after round two (the guard's new parser regression suite adds 11). Device smoke is untouched by this issue (S2 verified it references no dialog keys; it imports the controller without naming `Phrase`).
 
 ## 1. What changed
 
@@ -12,12 +12,12 @@
 | `lib/data/phrase.dart` | **new** — `Phrase` (fields, `copyWith`, `toJson`/`fromJson`) moved **verbatim** from `phrases_controller.dart:12-33`, with its `@immutable` annotation (`package:flutter/foundation.dart show immutable` — the model's only framework need). A doc line records why the model lives below the controller. |
 | `lib/data/phrases_data.dart` | `import '../state/phrases_controller.dart'` → `import 'phrase.dart'`. This deletes the codebase's **only** `data → state` edge; the import graph is one-way everywhere now. |
 | `lib/state/phrases_controller.dart` | Model class removed; imports `../data/phrase.dart` (one-way) **and** re-exports it — see §2. Controller logic untouched. |
-| `lib/data/symbol_categories.dart` | `import 'package:flutter/material.dart'` (pulled in only for `Color`) → `import 'dart:ui' show Color`. The L2 sibling fix S01 folded into C1's pass. Scope note (PR #13 review): this drops the layer's **only direct Material import** — it does not make the layer framework-free; `phrase.dart` still uses `@immutable` from `flutter/foundation.dart`, and every data file transitively sees `flutter/widgets.dart` through `core/app_language.dart` (`Locale`). `package:meta` would make the model file pure Dart, but `meta` is not a declared dependency, so the claim was softened wherever it lived instead. |
+| `lib/data/symbol_categories.dart` | `import 'package:flutter/material.dart'` (pulled in only for `Color`) → `import 'dart:ui' show Color`. The L2 sibling fix S1 folded into C1's pass. Scope note (PR #13 review): this drops the layer's **only direct Material import** — it does not make the layer framework-free; `phrase.dart` still uses `@immutable` from `flutter/foundation.dart`, and every data file transitively sees `flutter/widgets.dart` through `core/app_language.dart` (`Locale`). `package:meta` would make the model file pure Dart, but `meta` is not a declared dependency, so the claim was softened wherever it lived instead. |
 | `test/unit/data/layering_test.dart` | **new** — the regression guard, see §3. |
 
 No pubspec, l10n/ARB, or generated-file changes. No behavior change: a pure move plus two import swaps.
 
-## 2. The re-export shim (the S02 fix)
+## 2. The re-export shim (the S2 fix)
 
 `phrases_controller.dart` closes its import block with:
 
@@ -25,7 +25,7 @@ No pubspec, l10n/ARB, or generated-file changes. No behavior change: a pure move
 export '../data/phrase.dart';
 ```
 
-Dart imports are non-transitive, so a bare move would have broken `test/unit/state/phrases_controller_test.dart`, which names `Phrase` 20+ times through the controller import — the one detail S01's "existing suites pass unchanged" prediction missed (S02-issue-C1 §3). The export keeps every existing consumer compiling with **zero import edits**: the two widget consumers (`phrase_strip.dart`, `settings_dialog.dart`) never name the type (inference only), and `main.dart`, `app_harness.dart`, the behavior suites, and the device smoke import the controller as before.
+Dart imports are non-transitive, so a bare move would have broken `test/unit/state/phrases_controller_test.dart`, which names `Phrase` 20+ times through the controller import — the one detail S1's "existing suites pass unchanged" prediction missed (S2-issue-C1 §3). The export keeps every existing consumer compiling with **zero import edits**: the two widget consumers (`phrase_strip.dart`, `settings_dialog.dart`) never name the type (inference only), and `main.dart`, `app_harness.dart`, the behavior suites, and the device smoke import the controller as before.
 
 New consumers should import `package:handy_speak/data/phrase.dart` directly — that decoupling is the point of C1; the controller stays the historical import surface.
 
@@ -33,13 +33,13 @@ The `import` + `export` pair on one URI is the canonical "use and re-export" pat
 
 ## 3. The layering guard
 
-`test/unit/data/layering_test.dart` walks every `lib/data/**/*.dart` — recursively, so a future subdirectory cannot slip past the check — and fails if any **import or export** directive resolves into `lib/state/`: both directive kinds (an export of state from data is the same violation) and both forms, relative (`../state/…`, resolved from the importing file's own directory) and package (`package:handy_speak/state/…`). The scan blanks comments first, string-aware (a `//` inside a phrase string is not a comment), so a comment can neither *hide* a directive that follows it — the bug the re-review caught in the first statement-split version — nor *smuggle* a fake violation into a fragment; the cleaned source is then split on `;` into statements, not lines, so a directive split across lines, a line packing several directives, either quote style, and every URI of a conditional import/export are all covered. Only directive URIs are ever parsed, never free text; a non-vacuity check (the directory exists and holds Dart files) makes a silently-empty guard fail loudly; and the parser is a pure function whose edge cases are pinned by their own regression suite. It runs on every platform via `puro flutter test` — S02's preference over S01's POSIX-only CI `grep -r "state/" lib/data/`, which isn't guaranteed on this repo's Windows dev machines and false-positives on comments.
+`test/unit/data/layering_test.dart` walks every `lib/data/**/*.dart` — recursively, so a future subdirectory cannot slip past the check — and fails if any **import or export** directive resolves into `lib/state/`: both directive kinds (an export of state from data is the same violation) and both forms, relative (`../state/…`, resolved from the importing file's own directory) and package (`package:handy_speak/state/…`). The scan blanks comments first, string-aware (a `//` inside a phrase string is not a comment), so a comment can neither *hide* a directive that follows it — the bug the re-review caught in the first statement-split version — nor *smuggle* a fake violation into a fragment; the cleaned source is then split on `;` into statements, not lines, so a directive split across lines, a line packing several directives, either quote style, and every URI of a conditional import/export are all covered. Only directive URIs are ever parsed, never free text; a non-vacuity check (the directory exists and holds Dart files) makes a silently-empty guard fail loudly; and the parser is a pure function whose edge cases are pinned by their own regression suite. It runs on every platform via `puro flutter test` — S2's preference over S1's POSIX-only CI `grep -r "state/" lib/data/`, which isn't guaranteed on this repo's Windows dev machines and false-positives on comments.
 
-## 4. Merge notes (for the integrator, per S02 §5)
+## 4. Merge notes (for the integrator, per S2 §5)
 
 1. Merge `r1/c1-phrase-model` into `main`, then re-run `puro flutter analyze` + `puro flutter test` on the combined result.
-2. No overlap with C2 (verified disjoint in S02 §1) — C2 can start or rebase immediately after this lands.
-3. C3 + M5 + M2 (the persistence batch) now have the model's home: their `Phrase` edits (stable id, the `uses` decision) belong in `lib/data/phrase.dart`, absorbed by the first schema-version bump (S02 §2 step 4).
+2. No overlap with C2 (verified disjoint in S2 §1) — C2 can start or rebase immediately after this lands.
+3. C3 + M5 + M2 (the persistence batch) now have the model's home: their `Phrase` edits (stable id, the `uses` decision) belong in `lib/data/phrase.dart`, absorbed by the first schema-version bump (S2 §2 step 4).
 
 ## 5. PR #13 review follow-ups
 

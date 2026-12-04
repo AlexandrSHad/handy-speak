@@ -179,7 +179,7 @@ void main() {
     });
 
     test('the corrupt blob is quarantined to .corrupt and the key dropped '
-        '(S02 item 4)', () async {
+        '(S2 item 4)', () async {
       const raw = 'this is not json {{{';
       final (phrases, storage) = await boot(prefs: {'phrases_en': raw});
       // The remove is chained after the backup write completes — let the
@@ -387,7 +387,7 @@ void main() {
     });
   });
 
-  group('PhrasesController · save-failure state (S02 item 3)', () {
+  group('PhrasesController · save-failure state (S2 item 3)', () {
     test('a failed persist exposes saveFailed; the next successful persist '
         'clears it — notifying only on transitions', () async {
       final storage = _FlakyPhrasesStorage()..failPhrasesWrites = 2;
@@ -439,7 +439,7 @@ void main() {
     });
   });
 
-  group('PhrasesController · debug round-trip check (S02 item 5)', () {
+  group('PhrasesController · debug round-trip check (S2 item 5)', () {
     test('a round-trip mismatch after a successful write debugPrints '
         '(lengths only, never content)', () async {
       final prints = <String>[];
@@ -487,7 +487,7 @@ class _FlakyPhrasesStorage extends StorageService {
 }
 
 /// A [StorageService] whose writes succeed but whose store then reads back
-/// garbage — drives the debug round-trip check (S02 item 5). The write
+/// garbage — drives the debug round-trip check (S2 item 5). The write
 /// itself never fails, so the banner path stays out of the picture.
 class _RoundTripBreakingStorage extends StorageService {
   bool breakRoundTrip = false;

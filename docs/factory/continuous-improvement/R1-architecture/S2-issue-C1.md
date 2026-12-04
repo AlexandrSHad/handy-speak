@@ -1,6 +1,6 @@
-# S02 — Deep analysis of issue C1: the `Phrase` model creates a `data ⇄ state` import cycle
+# S2 — Deep analysis of issue C1: the `Phrase` model creates a `data ⇄ state` import cycle
 
-- **Source issue:** [S01-architecture-review.md](S01-architecture-review.md) §3.1, C1
+- **Source issue:** [S1-architecture-review.md](S1-architecture-review.md) §3.1, C1
 - **Analysis date:** 2026-11-25
 - **Method:** every factual claim re-verified against the current code (full file reads + import-graph greps over `lib/` and `test/`); assessment cross-checked against official Flutter architecture guidance and Dart import semantics.
 - **Verdict:** **AGREED — the issue is valid, the reasoning is correct, and the proposed solution works.** One genuinely important detail was missed: as written, the move **breaks the compilation of an existing test suite**, which the review predicted would not happen. Stored below with that one-line fix and a portability tweak to the guard. No other changes.
@@ -48,9 +48,9 @@ Everything else in the proposal — the location choice (`lib/data/` is importab
 
 ---
 
-## 4. Stored issue (C1) — with minimal S02 changes
+## 4. Stored issue (C1) — with minimal S2 changes
 
-> Changes vs. S01 are marked **[S02]**; everything else is unchanged in substance.
+> Changes vs. S1 are marked **[S2]**; everything else is unchanged in substance.
 
 #### C1. The `Phrase` model creates a `data ⇄ state` import cycle — the layering rule is broken in exactly one place
 
@@ -98,9 +98,9 @@ lib/data/
   keyboard_layouts.dart
 lib/state/
   phrases_controller.dart  ← imports ../data/phrase.dart + ../data/phrases_data.dart (one-way)
-                           + [S02] export '../data/phrase.dart';
+                           + [S2] export '../data/phrase.dart';
 ```
 
-- This is a mechanical move: no behavior change, imports in `phrases_controller.dart`, `phrases_data.dart`, and the two widget consumers stay valid (widgets already import the controller and read `Phrase` through it **[S02: via type inference today; the export below makes this literally true and keeps `test/unit/state/phrases_controller_test.dart` — which names `Phrase` 20+ times through the controller import — compiling unchanged. Dart imports are non-transitive: without the `export`, that suite stops compiling and "existing suites pass unchanged" is false.]**).
-- To keep the rule from regressing: add a layering check that does not touch `test/` — **[S02: prefer a small unit test, e.g. `test/unit/data/layering_test.dart`, that walks `lib/data/*.dart` and asserts no import resolves into `../state/` — it runs everywhere via `puro flutter test`, fits the repo's suite conventions, and is enforced by the CI gate proposed in M8. A CI `grep -r "state/" lib/data/` also works on POSIX runners, but is not guaranteed on this repo's Windows dev machines and false-positives on comments.]** The `symbol_categories.dart` Material import can be fixed in the same pass (use `dart:ui`'s `Color`, or move category colors to `AppTokens`).
-- **Effort:** small (an hour-level change). **Risk:** low (pure move; existing suites should pass unchanged since public names are identical **[S02: provided the `export` line is added — see above]**). Good first pick.
+- This is a mechanical move: no behavior change, imports in `phrases_controller.dart`, `phrases_data.dart`, and the two widget consumers stay valid (widgets already import the controller and read `Phrase` through it **[S2: via type inference today; the export below makes this literally true and keeps `test/unit/state/phrases_controller_test.dart` — which names `Phrase` 20+ times through the controller import — compiling unchanged. Dart imports are non-transitive: without the `export`, that suite stops compiling and "existing suites pass unchanged" is false.]**).
+- To keep the rule from regressing: add a layering check that does not touch `test/` — **[S2: prefer a small unit test, e.g. `test/unit/data/layering_test.dart`, that walks `lib/data/*.dart` and asserts no import resolves into `../state/` — it runs everywhere via `puro flutter test`, fits the repo's suite conventions, and is enforced by the CI gate proposed in M8. A CI `grep -r "state/" lib/data/` also works on POSIX runners, but is not guaranteed on this repo's Windows dev machines and false-positives on comments.]** The `symbol_categories.dart` Material import can be fixed in the same pass (use `dart:ui`'s `Color`, or move category colors to `AppTokens`).
+- **Effort:** small (an hour-level change). **Risk:** low (pure move; existing suites should pass unchanged since public names are identical **[S2: provided the `export` line is added — see above]**). Good first pick.

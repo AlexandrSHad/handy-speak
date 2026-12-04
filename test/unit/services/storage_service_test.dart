@@ -8,7 +8,7 @@ import 'package:handy_speak/state/phrases_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Unit coverage for StorageService's write seam and init-time migration
-// (R1 C3, S02-issue-C3 items 2–3): every setString/setBool/remove failure
+// (R1 C3, S2-issue-C3 items 2–3): every setString/setBool/remove failure
 // routes to the `storage/write` scope with the KEY as the only tag — never
 // the value, which can be a parent-entered phrase (ADR-0004 canary below)
 // — and the migration runs inside init() version-last: a failed
@@ -168,7 +168,7 @@ void main() {
     expect(telemetry.capturedErrors, isEmpty);
 
     // Next boot: writes succeed again — the interrupted migration re-runs
-    // and converges, exactly the crash-safety rule S02 prescribes.
+    // and converges, exactly the crash-safety rule S2 prescribes.
     disk.failWrites = false;
     SharedPreferences.resetStatic();
     final second = StorageService(telemetry: telemetry);

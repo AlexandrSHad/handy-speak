@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 // — recursively, so a future subdirectory cannot slip past the check — may
 // import — or export — anything from `lib/state/`. Data sits below state,
 // one-way, and the analyzer cannot warn about layering, so this test is the
-// rule's enforcement (S02-issue-C1: a test, not a CI `grep -r "state/"
+// rule's enforcement (S2-issue-C1: a test, not a CI `grep -r "state/"
 // lib/data/`, which isn't guaranteed on this repo's Windows dev machines
 // and false-positives on comments).
 //

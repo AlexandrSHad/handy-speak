@@ -67,6 +67,6 @@ would look complete); retrying the quarantine backup mid-session with
 state (the safe direction is the next boot, which re-reports and
 retries).
 
-Analysis: `docs/continuous-improvement/R1-architecture/S02-issue-C3.md`.
+Analysis: `docs/factory/continuous-improvement/R1-architecture/S2-issue-C3.md`.
 Implementation: PR #15,
-`docs/continuous-improvement/R1-architecture/S3-issue-C3-pr-summary.md`.
+`docs/factory/continuous-improvement/R1-architecture/S3-issue-C3-pr-summary.md`.

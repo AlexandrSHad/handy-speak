@@ -241,7 +241,7 @@ class TelemetryService {
     'tts_error_code',
     'phrases_lang',
     'raw_length',
-    // C3 (S02): the storage/write scope's one tag — the persisted key NAME
+    // C3 (S2): the storage/write scope's one tag — the persisted key NAME
     // (e.g. `phrases_en`), never the written value.
     'storage_key',
   };
@@ -279,7 +279,7 @@ class TelemetryService {
   static const Set<String> _suppressMessageScopes = {'phrases/load_corrupt'};
 
   /// Every instrumented call site (ADDENDUM-06 §2–4; `storage/write` since
-  /// C3/S02 — every `StorageService` write failure). An unlisted scope is a
+  /// C3/S2 — every `StorageService` write failure). An unlisted scope is a
   /// coding slip: its event degrades to type + fixed description + tags
   /// rather than shipping an unreviewed message.
   static const Set<String> _scopeAllowlist = {

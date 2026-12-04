@@ -54,7 +54,7 @@ lib/
   main.dart    entry point; orientation lock, DI wiring
 test/               headless widget/unit tests
 integration_test/   device smoke suite (the only on-device suite)
-planning/           IMPLEMENTATION_PLAN.md + per-feature ADDENDUM plans (design source of truth)
+planning/           INITIAL_IMPLEMENTATION_PLAN.md + per-feature ADDENDUM plans (design source of truth)
 docs/               design notes (e.g. forgiving-taps.md)
 handoff/            original handoff archive (_extracted/ is gitignored)
 ```
@@ -120,6 +120,13 @@ Android run (`puro flutter test integration_test/device_smoke_test.dart
   telemetry compiles in disabled mode. `SENTRY_AUTH_TOKEN`, if ever needed
   for debug-symbol upload, is an env var on the build machine — never a
   define, never committed.
-- **Continuous improvement:** architecture rounds run via the agent team
-  in `.claude/agents/` — conductor, surveyor, cross-examiner, builder,
-  gatekeeper — per the flow in `docs/continuous-improvement/context.md`.
+- **Factory:** agent work runs through the factory in `docs/factory/` —
+  two flows, continuous improvement
+  (`docs/factory/continuous-improvement/context.md`) and new feature
+  (`docs/factory/new-feature/context.md`), sharing one tail (conductor →
+  builder → gatekeeper → human merge). Agent team in `.claude/agents/`:
+  conductor, surveyor, cross-examiner, challenger, specifier, planner,
+  builder, gatekeeper; the root session acts as the conductor — it reads
+  and follows `.claude/agents/conductor.md` (never spawned as a subagent).
+  Factory-wide rules (work-order brief, gate, who commits, progress
+  ledger, spec lifecycle, retro) live in `docs/factory/README.md`.

@@ -35,7 +35,7 @@ class PhrasesController extends ChangeNotifier {
   Future<void>? _persistQueue;
 
   /// True while phrase saves are not landing — the Phrases pane's
-  /// save-failure banner state (S02-issue-C3 item 3). Two sources:
+  /// save-failure banner state (S2-issue-C3 item 3). Two sources:
   ///
   /// * [_saveFailed] — the most recent persist FAILED: transient, set in
   ///   [_persist]'s failure path, cleared by the next successful persist,
@@ -71,7 +71,7 @@ class PhrasesController extends ChangeNotifier {
           _byLang[lang] = list;
         } catch (e, st) {
           // Quarantine the corrupt blob BEFORE the destructive fallback
-          // (S02-issue-C3 item 4): copy it under `phrases_<lang>.corrupt`
+          // (S2-issue-C3 item 4): copy it under `phrases_<lang>.corrupt`
           // (self-capping — the single slot is overwritten, never appended
           // to), then — only once the backup has landed — drop the
           // original key, so the re-seeded list is what the next boot
@@ -218,7 +218,7 @@ class PhrasesController extends ChangeNotifier {
     }
   }
 
-  /// S02-issue-C3 item 5 (optional, implemented): debug-only round-trip
+  /// S2-issue-C3 item 5 (optional, implemented): debug-only round-trip
   /// verification of the critical write. Reloads the store from the
   /// platform — bypassing the plugin's in-memory cache, which a
   /// successful-looking call that never reached disk would leave healthy —

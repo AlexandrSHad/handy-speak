@@ -1,6 +1,6 @@
-# S02 — Deep analysis of issue C2: `settings_dialog.dart` — a 1,101-line god file owns the highest-churn parent surface
+# S2 — Deep analysis of issue C2: `settings_dialog.dart` — a 1,101-line god file owns the highest-churn parent surface
 
-- **Source issue:** [S01-architecture-review.md](S01-architecture-review.md) §3.1, C2
+- **Source issue:** [S1-architecture-review.md](S1-architecture-review.md) §3.1, C2
 - **Analysis date:** 2026-11-25
 - **Method:** the full 1,101 lines of `settings_dialog.dart` read and re-structured; every metric, class, line range, test key, and cross-reference re-verified; the affected behavior suites enumerated; assessment cross-checked against Flutter community and official guidance on splitting large widget files.
 - **Verdict:** **AGREED — the issue is valid, the reasoning is correct, and the proposed split makes sense.** Nothing material was missed in the issue itself; two small mechanical omissions in the extraction checklist (the caller's import path, and the CLAUDE.md recipe pointer that must move with the renamed widget) are added below. The "Critical" severity is justified for this codebase.
@@ -57,9 +57,9 @@ Everything else — the seven-file layout, the "children stay in enum order" rul
 
 ---
 
-## 4. Stored issue (C2) — with minimal S02 changes
+## 4. Stored issue (C2) — with minimal S2 changes
 
-> Changes vs. S01 are marked **[S02]**; everything else is unchanged in substance.
+> Changes vs. S1 are marked **[S2]**; everything else is unchanged in substance.
 
 #### C2. `settings_dialog.dart` — a 1,101-line god file owns the highest-churn parent surface
 
@@ -102,18 +102,18 @@ lib/widgets/settings_dialog.dart (1,101 lines)
 lib/widgets/settings/
 ├── settings_dialog.dart          shell: showSettingsDialog, _SettingsDialog, breakpoint,
 │                                 IndexedStack (children stay in enum order!)
-├── pane_scaffold.dart            PaneHeader, PaneScrollBody (shared chrome)     [S02: made public]
+├── pane_scaffold.dart            PaneHeader, PaneScrollBody (shared chrome)     [S2: made public]
 ├── language_pane.dart            _LanguagePane + _LanguageSection (+ its voice-probe state)
 ├── phrases_pane.dart             _PhrasesPane (+State)
 ├── accessibility_pane.dart       _AccessibilityPane
-├── toggle_row.dart               ToggleRow, SectionTitle  → made importable    [S02: renamed public]
-└── language_dropdown_field.dart  LanguageDropdownField    → made importable   [S02: renamed public]
+├── toggle_row.dart               ToggleRow, SectionTitle  → made importable    [S2: renamed public]
+└── language_dropdown_field.dart  LanguageDropdownField    → made importable   [S2: renamed public]
                                                                   (recipe doc comment moves verbatim)
 ```
 
 - Rules for the extracting agent: keep `showSettingsDialog()`'s signature and `useRootNavigator: false` (its comment explains the provider-scope trap, `settings_dialog.dart:33-40`); keep the `IndexedStack` children in `SettingsCategory` declaration order (`index` is the enum's `.index`, `settings_dialog.dart:102-104`); keep every `ValueKey` string identical; keep the panes stateful behavior unchanged.
-- **[S02 addition (a):]** update the sole caller in the same pass: `home_page.dart:14` imports `settings_dialog.dart` and must point at `settings/settings_dialog.dart`.
-- **[S02 addition (b):]** update CLAUDE.md's conventions section in the same pass — "Dropdowns follow the `_LanguageDropdownField` recipe in `lib/widgets/settings_dialog.dart`" must name the new public widget and path, or the extraction creates the doc drift L1 warns about.
-- **[S02 addition (c):]** verification list for the split — `puro flutter test test/behavior/language_set_test.dart test/behavior/settings_test.dart test/behavior/saved_phrases_test.dart test/behavior/speech_feedback_test.dart test/behavior/keyboard_input_test.dart test/unit/widgets/settings_dialog_test.dart` (the first pins the ADDENDUM-04 dropdown-height parity at text scales 1.0/1.3; none reference the private classes by type, so the public renames are safe while keys and mount order are preserved).
+- **[S2 addition (a):]** update the sole caller in the same pass: `home_page.dart:14` imports `settings_dialog.dart` and must point at `settings/settings_dialog.dart`.
+- **[S2 addition (b):]** update CLAUDE.md's conventions section in the same pass — "Dropdowns follow the `_LanguageDropdownField` recipe in `lib/widgets/settings_dialog.dart`" must name the new public widget and path, or the extraction creates the doc drift L1 warns about.
+- **[S2 addition (c):]** verification list for the split — `puro flutter test test/behavior/language_set_test.dart test/behavior/settings_test.dart test/behavior/saved_phrases_test.dart test/behavior/speech_feedback_test.dart test/behavior/keyboard_input_test.dart test/unit/widgets/settings_dialog_test.dart` (the first pins the ADDENDUM-04 dropdown-height parity at text scales 1.0/1.3; none reference the private classes by type, so the public renames are safe while keys and mount order are preserved).
 - Second (optional) step the file's own comment sketches: hoist dialog-scoped session state (the phrase draft, the voice-probe results) into an object owned by `_SettingsDialogState` rather than relying on `IndexedStack`'s keep-alive side effect.
 - **Effort:** medium (mechanical split, but behavior suites pin heights/keys — must run them). **Risk:** low if keys and mount order are preserved. Highest payoff-to-risk ratio of the three criticals for daily development comfort.

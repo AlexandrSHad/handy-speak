@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:handy_speak/services/storage_keys.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// Unit coverage for the storage schema module (R1 C3, S02-issue-C3 items
+// Unit coverage for the storage schema module (R1 C3, S2-issue-C3 items
 // 1–2): the pure v1→v2 migration step — id assignment (M5), `uses`
 // stripping (M2), idempotency, corrupt-blob pass-through — and the
 // version-last runner: fresh-install marking, interrupted-migration

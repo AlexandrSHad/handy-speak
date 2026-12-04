@@ -6,7 +6,7 @@ import '../core/app_language.dart';
 
 /// The persisted-storage schema: every key HandySpeak writes, the schema
 /// version, and the load-time migration that upgrades old stores (R1
-/// architecture review, issue C3 — [S02-issue-C3]; the standing policy is
+/// architecture review, issue C3 — [S2-issue-C3]; the standing policy is
 /// ADR-0005, `docs/adr/0005-storage-schema-versioning-and-data-safety.md`).
 ///
 /// Controllers own *behaviour* over these keys; this module owns the key
@@ -25,7 +25,7 @@ import '../core/app_language.dart';
 ///   owner decision 2026-11-28: remove until real usage counters exist).
 ///   No v1 key changed name or shape.
 ///
-/// ## Migration crash-safety (S02)
+/// ## Migration crash-safety (S2)
 ///
 /// Migration steps are pure and idempotent, and `schema_version` is written
 /// **only after every step has succeeded** (version-last). A process death
@@ -34,7 +34,7 @@ import '../core/app_language.dart';
 /// inside `StorageService.init()` — before any controller's `load()` — so no
 /// controller ever observes a pre-migration store.
 ///
-/// ## Atomicity stance (S02 — recorded, option (a))
+/// ## Atomicity stance (S2 — recorded, option (a))
 ///
 /// `shared_preferences` has no multi-key transaction. The stance of record
 /// is **(a)**: keep the multi-key language-set writes (`main_lang` /
@@ -68,7 +68,7 @@ String phrasesKey(AppLanguage lang) => 'phrases_${lang.key}';
 /// Quarantine slot for a phrase blob that failed to decode: the corrupt raw
 /// content is parked here before the list re-seeds, so a support path can
 /// recover the parent's content. Self-capping — the slot is *overwritten*
-/// per language, never appended to (S02-issue-C3 item 4).
+/// per language, never appended to (S2-issue-C3 item 4).
 String phrasesCorruptKey(AppLanguage lang) => 'phrases_${lang.key}.corrupt';
 
 // ---- Settings (SettingsController) ----

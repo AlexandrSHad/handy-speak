@@ -58,7 +58,7 @@ class _PhrasesPaneState extends State<PhrasesPane> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Save-failure channel (S02-issue-C3 item 3): the
+                // Save-failure channel (S2-issue-C3 item 3): the
                 // controller exposes the transient save-failure state,
                 // this pane already watches it — one conditional banner,
                 // cleared by the next successful save.

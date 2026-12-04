@@ -8,7 +8,7 @@ import 'telemetry_service.dart';
 /// Thin wrapper over `shared_preferences` (IMPLEMENTATION_PLAN §5).
 /// Values are stored as JSON-encoded strings or primitives.
 ///
-/// The one write seam (S02-issue-C3 item 3; policy: ADR-0005): every
+/// The one write seam (S2-issue-C3 item 3; policy: ADR-0005): every
 /// `setString` / `setBool` / `remove` failure is captured under the
 /// `storage/write` telemetry scope with the key name as its only tag —
 /// never the value, which can be a parent-entered phrase (ADR-0004). The
@@ -28,7 +28,7 @@ class StorageService {
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
     // Before any controller's load() — main.dart awaits init() before the
-    // controllers are constructed (S02: an ordering rule, not an
+    // controllers are constructed (S2: an ordering rule, not an
     // assumption). Migration write failures propagate out of init() and
     // surface under `storage/init` in main.dart.
     await runMigrations(_prefs);
