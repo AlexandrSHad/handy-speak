@@ -6,6 +6,7 @@ import 'package:handy_speak/services/storage_service.dart';
 import 'package:handy_speak/state/composer_controller.dart';
 import 'package:handy_speak/state/phrases_controller.dart';
 import 'package:handy_speak/widgets/keyboard_view.dart';
+import 'package:handy_speak/widgets/message_blocks.dart';
 import 'package:handy_speak/widgets/phrase_strip.dart';
 
 import '../support/app_harness.dart';
@@ -105,8 +106,69 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      // The stored casing is loaded verbatim into the active buffer.
-      expect(readProvider<ComposerController>(tester).text, 'I need help');
+      // The stored casing loads into the active buffer, padded with one
+      // trailing space so the last word is a completed tile.
+      expect(readProvider<ComposerController>(tester).text, 'I need help ');
+    });
+
+    testWidgets('the last word loads as a completed, removable tile',
+        (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.descendant(
+        of: find.byType(PhraseStrip),
+        matching: find.text('I need help'),
+      ));
+      await tester.pumpAndSettle();
+
+      // Three tiles in the message bar (the finder is scoped to
+      // MessageBlocks, so the strip chip never matches); no in-progress
+      // caret word, the word count reads the phrase, and the placeholder
+      // does not reappear.
+      expect(messageTile('I'), findsOneWidget);
+      expect(messageTile('need'), findsOneWidget);
+      expect(messageTile('help'), findsOneWidget);
+      final composer = readProvider<ComposerController>(tester);
+      expect(composer.activeIndex, -1);
+      expect(find.text(en.wordCount(3)), findsOneWidget);
+      expect(find.text(en.composePlaceholder), findsNothing);
+
+      // Tap-to-select the last tile: a completed tile reveals its ✕ remove
+      // button — an affordance the in-progress caret word never has.
+      await tester.tap(messageTile('help'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(MessageBlocks),
+          matching: find.byIcon(Icons.close),
+        ),
+        findsOneWidget,
+      );
+
+      // The next keystroke starts a NEW word — it never glues onto 'help'.
+      await tester.tap(keyboardText('x'));
+      await tester.pumpAndSettle();
+      expect(composer.tokens, ['I', 'need', 'help', 'x']);
+      expect(composer.activeIndex, 3);
+    });
+
+    testWidgets('Speak after a load is enabled and speaks the padded buffer',
+        (tester) async {
+      final app = await pumpApp(tester);
+      await tester.tap(find.descendant(
+        of: find.byType(PhraseStrip),
+        matching: find.text('I need help'),
+      ));
+      await tester.pumpAndSettle();
+
+      // The loaded message is non-empty → the button is enabled.
+      expect(speakButton(tester).onPressed, isNotNull);
+
+      await tester.tap(find.text(en.speak));
+      await tester.pumpAndSettle();
+
+      // The Speak button sends the raw padded buffer verbatim (OQ2a); with
+      // the feedback toggles at their OFF defaults nothing else speaks.
+      expect(app.tts.spokenTexts, ['I need help ']);
     });
   });
 
@@ -177,6 +239,25 @@ Finder keyMaterial(String label) => find
 Finder firstSymbolTile() => find
     .descendant(of: find.byType(GridView), matching: find.byType(InkWell))
     .first;
+
+/// A word-tile [Text] scoped to the message area, so a key label or phrase
+/// chip showing the same string can never be matched by mistake (ported
+/// from message_composition_test.dart).
+Finder messageTile(String label) => find.descendant(
+      of: find.byType(MessageBlocks),
+      matching: find.text(label),
+    );
+
+/// The Speak button, resolved through its label so its `onPressed` (null
+/// when disabled) can be inspected directly (the speech_tts_test idiom).
+FilledButton speakButton(WidgetTester tester) => tester.widget<FilledButton>(
+      find
+          .ancestor(
+            of: find.text(AppLocalizationsEn().speak),
+            matching: find.byType(FilledButton),
+          )
+          .first,
+    );
 
 Future<void> openSettings(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.settings_outlined));
