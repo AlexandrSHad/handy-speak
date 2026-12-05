@@ -38,7 +38,9 @@ final class WordAppended extends ComposerEvent {
   final String word;
 }
 
-/// The whole buffer replaced by a phrase selection.
+/// The whole buffer replaced by a phrase selection. [text] carries the
+/// phrase as passed to [ComposerController.loadText] in every mode — never
+/// the padded sentence buffer — so feedback speaks the clean phrase.
 final class TextLoaded extends ComposerEvent {
   const TextLoaded(this.text);
 
@@ -152,9 +154,23 @@ class ComposerController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Load a full phrase, replacing the current message.
+  /// Loads a full phrase, replacing the current message.
+  ///
+  /// In keyboard and symbols modes the loaded phrase is a finished message:
+  /// the sentence buffer ends in exactly one trailing space, so the phrase's
+  /// last word renders as a completed (removable) tile and the next
+  /// keystroke starts a new word; input trailing whitespace normalizes to
+  /// that single space, and a value that is empty after trimming loads as
+  /// an empty buffer. In math mode the value is stored verbatim — no pad,
+  /// no normalization. In every mode the [TextLoaded] event carries [value]
+  /// as passed, so phrase-tap feedback speaks the clean phrase.
   void loadText(String value) {
-    _active = value;
+    if (_mode == InputMode.math) {
+      _active = value;
+    } else {
+      final content = value.trimRight();
+      _active = content.isEmpty ? '' : '$content ';
+    }
     _lastEvent = TextLoaded(value);
     notifyListeners();
   }

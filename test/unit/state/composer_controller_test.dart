@@ -118,6 +118,93 @@ void main() {
     });
   });
 
+  group('ComposerController · loadText', () {
+    test('keyboard: a loaded phrase is padded and replaces the message', () {
+      final c = ComposerController();
+      c.addChar('z');
+      c.loadText('I need help');
+      // The pre-typed z is gone — replace stays (OQ6). The buffer ends in
+      // exactly one trailing space: the last word is a completed tile.
+      expect(c.text, 'I need help ');
+      expect(c.tokens, ['I', 'need', 'help']);
+      expect(c.activeIndex, -1);
+      // The event carries the phrase as passed (OQ2b), never the pad.
+      expect(c.lastEvent, isA<TextLoaded>());
+      expect((c.lastEvent! as TextLoaded).text, 'I need help');
+    });
+
+    test('keyboard: trailing whitespace normalizes; empty stays empty', () {
+      final c = ComposerController();
+      c.loadText('abc ');
+      expect(c.text, 'abc '); // exactly one space, never two
+      c.loadText('');
+      expect(c.text, '');
+      c.loadText('   ');
+      expect(c.text, ''); // whitespace-only loads as an empty buffer
+    });
+
+    test('keyboard: the next keystroke starts a new word', () {
+      final c = ComposerController();
+      c.loadText('I need help');
+      c.addChar('x');
+      expect(c.text, 'I need help x');
+      expect(c.tokens, ['I', 'need', 'help', 'x']);
+      expect(c.activeIndex, 3);
+    });
+
+    test('keyboard: the first backspace removes the virtual space', () {
+      final c = ComposerController();
+      c.loadText('I need help');
+      c.backspace();
+      expect(c.text, 'I need help');
+      // The caret word is back, like typed-space-then-backspace today.
+      expect(c.activeIndex, 2);
+    });
+
+    test('symbols: padded too, and the tile survives a switch to keyboard',
+        () {
+      final c = ComposerController();
+      c.setMode(InputMode.symbols);
+      c.loadText('I need help');
+      expect(c.text, 'I need help '); // the shared sentence buffer
+      expect(c.activeIndex, -1);
+      c.setMode(InputMode.keyboard);
+      expect(c.activeIndex, -1); // the last word stays a tile
+    });
+
+    test('math: stores verbatim — no pad, no normalization', () {
+      final c = ComposerController();
+      c.setMode(InputMode.math);
+      c.loadText('I need help');
+      expect(c.text, 'I need help');
+      expect(c.tokens, ['I', 'need', 'help']);
+      expect(c.activeIndex, 2); // today's in-progress caret word stays
+      // OQ2b holds in math too: the event carries the phrase as passed.
+      expect(c.lastEvent, isA<TextLoaded>());
+      expect((c.lastEvent! as TextLoaded).text, 'I need help');
+      // The phrase's own trailing whitespace rides along, un-normalized.
+      c.loadText('abc ');
+      expect(c.text, 'abc ');
+    });
+
+    test('math: mutators keep their current outcomes on the unpadded buffer',
+        () {
+      final c = ComposerController();
+      c.setMode(InputMode.math);
+      c.loadText('I need help');
+      c.appendMathDigit('5');
+      expect(c.text, 'I need help 5'); // space-delimited last-resort branch
+
+      c.loadText('I am 6');
+      c.appendMathDigit('2');
+      expect(c.text, 'I am 62'); // gluing onto a trailing number
+
+      c.loadText('I need help');
+      c.mathBackspace();
+      expect(c.text, 'I need hel'); // a real glyph on the first press
+    });
+  });
+
   group('ComposerController · math mutators', () {
     test('appendMathDigit groups; appendMathOp tiles; backspace undoes', () {
       final c = ComposerController();
